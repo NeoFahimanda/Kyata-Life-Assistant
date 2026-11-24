@@ -1,48 +1,22 @@
 const cron = require("node-cron");
 const repo = require("./repository");
+const { sendWhatsAppMessage } = require("../../services/whatsapp-bridge");
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function sendReminderMessage(client, chat, typeText) {
-  if (!String(chat.chat_id).endsWith("@g.us")) {
-    await client.sendMessage(
-      chat.chat_id,
-      `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo! Jangan lupa luangkan waktu sejenak untuk merapikan dan mencatat pengeluaran finansialmu ${typeText.toLowerCase()} ini ya. Semangat! 💪✨`,
-    );
-    return;
-  }
+  const msg = `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo! Jangan lupa luangkan waktu sejenak untuk merapikan dan mencatat pengeluaran finansialmu ${typeText.toLowerCase()} ini ya. Semangat! 💪✨`;
 
-  let targetChat;
-  try {
-    targetChat = await client.getChatById(chat.chat_id);
-  } catch (error) {
-    console.error(
-      `[CRON FINANCE] Gagal mengambil grup ${chat.chat_id}; mengirim tanpa mention:`,
-      error,
-    );
-    await client.sendMessage(
-      chat.chat_id,
-      `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo teman-teman, jangan lupa catat pemasukan dan pengeluaran kalian ${typeText.toLowerCase()} ini lewat Kyata ya! ✨`,
-    );
-    return;
-  }
-
-  if (targetChat.isGroup) {
-    let text = `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo teman-teman, jangan lupa catat pemasukan dan pengeluaran kalian ${typeText.toLowerCase()} ini lewat Kyata ya! ✨\n\n`;
-    let mentions = [];
-
-    for (let participant of targetChat.participants) {
-      try {
-        const contact = await client.getContactById(participant.id._serialized);
-        mentions.push(contact);
-        text += `@${participant.id.user} `;
-        await delay(200);
-      } catch (err) {
-        console.error(`Gagal mengambil kontak member: ${participant.id.user}`);
-      }
+  if (client && typeof client.sendMessage === "function") {
+    try {
+      await client.sendMessage(chat.chat_id, msg);
+      return;
+    } catch (e) {
+      console.warn("[CRON FINANCE] client.sendMessage gagal, mencoba via Hermes bridge...");
     }
-    await targetChat.sendMessage(text, { mentions });
   }
+
+  await sendWhatsAppMessage(chat.chat_id, msg);
 }
 
 function initCron(client) {

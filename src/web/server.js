@@ -46,7 +46,22 @@ function setSessionCookie(req, res, token) {
   );
 }
 
+const INTERNAL_TOKEN = process.env.INTERNAL_API_TOKEN || "kyata-internal-secret-token-2026";
+
 function requireAuth(req, res, next) {
+  // 1. Cek Internal API Token (untuk Hermes Agent / local automation)
+  const authHeader = req.headers.authorization || "";
+  const tokenHeader = req.headers["x-internal-token"] || "";
+  const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const providedToken = tokenHeader || bearerToken;
+
+  if (providedToken && (providedToken === INTERNAL_TOKEN)) {
+    const targetPhone = req.headers["x-user-phone"] || req.query.phone || "6281336333333";
+    req.user = { phone: String(targetPhone).trim(), internal: true };
+    return next();
+  }
+
+  // 2. Cek Cookie Session (untuk Web Dashboard pengguna)
   const session = getSession(req);
   if (!session) return res.status(401).json({ success: false, message: "Login required" });
   req.user = session;
@@ -88,7 +103,7 @@ function startWebServer(client) {
     for (const group of groups) {
       let chat = null;
       let isMember = false;
-      if (typeof client.getChatById === "function") {
+      if (client && typeof client.getChatById === "function") {
         try {
           chat = await client.getChatById(group.id);
           for (const participant of chat?.participants || []) {
@@ -136,7 +151,7 @@ function startWebServer(client) {
       if (chat && !chat.isGroup) continue;
       if (!isMember && group.userTaskCount === 0) continue;
 
-      if (!chat && typeof client.getChatById !== "function") {
+      if (!chat && client && typeof client.getChatById !== "function") {
         console.warn("[WEB TASK GROUPS] WhatsApp getChatById API is unavailable");
       }
 
@@ -160,6 +175,9 @@ function startWebServer(client) {
   });
 
   app.post("/api/auth/request-code", wrap(async (req, res) => {
+    if (!client) {
+      return res.status(503).json({ success: false, message: "WhatsApp direct client is disabled in headless mode (handled by Hermes Gateway)." });
+    }
     const phone = normalizePhoneNumber(req.body.phone);
     if (!phone) return bad(res, "Enter a valid WhatsApp number");
 
