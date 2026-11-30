@@ -47,6 +47,16 @@ function setSessionCookie(req, res, token) {
 }
 
 const INTERNAL_TOKEN = process.env.INTERNAL_API_TOKEN || "kyata-internal-secret-token-2026";
+const LID_TO_PHONE = {
+  "180560811036842": "6281336333333",
+  "197667531567137": "6285604942894",
+};
+
+function resolveInternalPhone(raw) {
+  const clean = String(raw || "").replace(/@(c\.us|s\.whatsapp\.net|lid)$/i, "").trim();
+  if (!clean) return "6281336333333";
+  return LID_TO_PHONE[clean] || clean;
+}
 
 function requireAuth(req, res, next) {
   // 1. Cek Internal API Token (untuk Hermes Agent / local automation)
@@ -56,8 +66,8 @@ function requireAuth(req, res, next) {
   const providedToken = tokenHeader || bearerToken;
 
   if (providedToken && (providedToken === INTERNAL_TOKEN)) {
-    const targetPhone = req.headers["x-user-phone"] || req.query.phone || "6281336333333";
-    req.user = { phone: String(targetPhone).trim(), internal: true };
+    const rawPhone = req.headers["x-user-phone"] || req.query.phone || "6281336333333";
+    req.user = { phone: resolveInternalPhone(rawPhone), internal: true };
     return next();
   }
 
