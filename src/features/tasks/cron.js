@@ -1,7 +1,6 @@
 const cron = require("node-cron");
 const tasksRepo = require("./repository");
 const accountsRepo = require("../../services/accounts");
-const { sendWhatsAppMessage } = require("../../services/whatsapp-bridge");
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -28,22 +27,13 @@ async function sendTaskMessage(client, targetId, messageText, creatorIds = []) {
             }
         }
 
-        if (client && typeof client.sendMessage === "function") {
-            try {
-                await client.sendMessage(normalizedTargetId, messageText, options);
-                return true;
-            } catch (err) {
-                console.warn("[CRON TASKS] client.sendMessage gagal, mencoba via Hermes bridge...");
-            }
+        if (!client || typeof client.sendMessage !== "function") {
+            throw new Error("WhatsApp client is unavailable");
         }
-
-        return await sendWhatsAppMessage(normalizedTargetId, messageText, options.mentions || []);
+        await client.sendMessage(normalizedTargetId, messageText, options);
         return true;
     } catch (error) {
         console.error(`🔴 [CRON TASKS] Gagal mengirim pesan ke ${targetId}:`, error);
-        if (/detached Frame|Target closed|Session closed|Execution context was destroyed/i.test(error.message || "")) {
-            client.emit("session_error", error);
-        }
         return false;
     }
 }

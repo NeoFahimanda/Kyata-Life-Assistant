@@ -1,7 +1,9 @@
 const Database = require("better-sqlite3");
+const fs = require("fs");
 const path = require("path");
 
 const dbPath = path.join(__dirname, "../../database/kyata.db");
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 const db = new Database(dbPath);
 
 // 1. Membuat tabel keuangan

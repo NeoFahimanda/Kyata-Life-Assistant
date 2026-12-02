@@ -1,22 +1,15 @@
 const cron = require("node-cron");
 const repo = require("./repository");
-const { sendWhatsAppMessage } = require("../../services/whatsapp-bridge");
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function sendReminderMessage(client, chat, typeText) {
   const msg = `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo! Jangan lupa luangkan waktu sejenak untuk merapikan dan mencatat pengeluaran finansialmu ${typeText.toLowerCase()} ini ya. Semangat! 💪✨`;
 
-  if (client && typeof client.sendMessage === "function") {
-    try {
-      await client.sendMessage(chat.chat_id, msg);
-      return;
-    } catch (e) {
-      console.warn("[CRON FINANCE] client.sendMessage gagal, mencoba via Hermes bridge...");
-    }
+  if (!client || typeof client.sendMessage !== "function") {
+    throw new Error("WhatsApp client is unavailable");
   }
-
-  await sendWhatsAppMessage(chat.chat_id, msg);
+  await client.sendMessage(chat.chat_id, msg);
 }
 
 function initCron(client) {
