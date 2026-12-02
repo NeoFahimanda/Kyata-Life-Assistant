@@ -10,6 +10,14 @@ const { handleFinance } = require("./src/features/finance/handler");
 const { handleTasks } = require("./src/features/tasks/handler");
 const { handleGeneral } = require("./src/services/handler-general");
 const { interpretMessage } = require("./src/services/ai-handler");
+const tasksRepo = require("./src/features/tasks/repository");
+const financeRepo = require("./src/features/finance/repository");
+const accountsRepo = require("./src/services/accounts");
+const { normalizePhoneNumber, taskUserIdFromPhone } = require("./src/services/identity");
+const {
+  getConversationHistory,
+  rememberConversationMessage,
+} = require("./src/services/conversation-memory");
 const {
   getFastPathCommand,
   isGroupAiTriggered,
@@ -24,6 +32,26 @@ let connected = false;
 let reconnectTimer;
 const contacts = new Map();
 const AUTH_DIR = path.resolve(__dirname, process.env.BAILEYS_AUTH_DIR || "auth_info_baileys");
+
+function formatConversationUserText(isGroup, contact, text) {
+  if (!isGroup) return text;
+  const speaker = contact.pushname || contact.number || "Anggota grup";
+  return `${speaker}: ${text}`;
+}
+
+async function getAiUserContext(msg, contact, isGroup) {
+  const aliases = [...new Set([msg.from, contact.id?._serialized, msg.author].filter(Boolean))];
+  const phone = accountsRepo.getPhoneForAliases(aliases) || normalizePhoneNumber(contact.number);
+  const taskUserId = isGroup || !phone ? msg.from : taskUserIdFromPhone(phone);
+  const activeTasks = await tasksRepo.getActiveTasks(taskUserId);
+  const financeSummary = phone ? financeRepo.getSaldoInfo(phone) : null;
+
+  return {
+    activeTasks,
+    financeSummary,
+    speakerName: contact.pushname || contact.number || "Pengguna",
+  };
+}
 
 function toJid(value) {
   const id = String(value || "").trim();
@@ -159,12 +187,23 @@ async function handleIncomingMessage(message, client) {
     author: key.participant || null,
     getContact: async () => contact,
     reply: (text) =>
-      client.sendMessage(chatId, text, isGroup ? { quoted: message } : {}).catch((error) => {
-        console.error("[WHATSAPP] Failed to send reply:", error.message || error);
-      }),
+      client
+        .sendMessage(chatId, text, isGroup ? { quoted: message } : {})
+        .then((result) => {
+          rememberConversationMessage(chatId, "assistant", String(text));
+          return result;
+        })
+        .catch((error) => {
+          console.error("[WHATSAPP] Failed to send reply:", error.message || error);
+        }),
   };
 
   if (command) {
+    rememberConversationMessage(
+      chatId,
+      "user",
+      formatConversationUserText(isGroup, contact, command),
+    );
     await dispatchCommand({ ...msg, body: command });
     return;
   }
@@ -173,7 +212,22 @@ async function handleIncomingMessage(message, client) {
 
   const addressedText = isGroup ? stripBotMentions(body, info, socket?.user) : body;
   if (!addressedText) return;
-  const result = await interpretMessage(addressedText);
+  let userContext;
+  try {
+    userContext = await getAiUserContext(msg, contact, isGroup);
+  } catch (error) {
+    console.error("[AI] Failed to load local user context:", error);
+    msg.reply("Maaf, data tugas atau keuangan belum bisa dimuat. Coba lagi sebentar ya.");
+    return;
+  }
+
+  const history = getConversationHistory(chatId);
+  rememberConversationMessage(
+    chatId,
+    "user",
+    formatConversationUserText(isGroup, contact, addressedText),
+  );
+  const result = await interpretMessage(addressedText, { history, userContext });
   if (result.command) {
     await dispatchCommand({ ...msg, body: result.command });
   } else if (result.reply) {
