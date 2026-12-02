@@ -1,50 +1,40 @@
 const cron = require("node-cron");
 const tasksRepo = require("./repository");
+const accountsRepo = require("../../services/accounts");
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Mengirim bubble chat pengingat dengan handling Group / Personal Mention secara dinamis
- */
-async function sendTaskMessage(client, targetId, messageText) {
+async function sendTaskMessage(client, targetId, messageText, creatorIds = []) {
     try {
-        let cleanTargetId = targetId;
+        if (!targetId) return false;
+        const normalizedTargetId = String(targetId).trim();
+        const options = {};
 
-        // Jika ID masih berupa @lid, coba ubah atau dapatkan contact-nya
-        if (cleanTargetId.includes('@lid')) {
-            try {
-                const contact = await client.getContactById(cleanTargetId);
-                cleanTargetId = contact.id._serialized;
-            } catch (err) {
-                console.warn(`⚠️ Konversi @lid ke contact ID gagal untuk ${cleanTargetId}, mencoba fallback sendMessage direct...`);
-                await client.sendMessage(cleanTargetId, messageText);
-                return;
-            }
-        }
+        if (normalizedTargetId.endsWith("@g.us")) {
+            const uniqueCreatorIds = [...new Set((Array.isArray(creatorIds) ? creatorIds : [creatorIds]).filter(Boolean))];
+            if (uniqueCreatorIds.length > 0) {
+                const mentionLine = uniqueCreatorIds
+                    .map((creatorId) => `@${String(creatorId).split("@")[0]}`)
+                    .join(" ");
+                options.mentions = uniqueCreatorIds;
 
-        const targetChat = await client.getChatById(cleanTargetId);
-
-        if (targetChat.isGroup) {
-            let mentionText = "";
-            let mentions = [];
-
-            for (let participant of targetChat.participants) {
-                try {
-                    const contact = await client.getContactById(participant.id._serialized);
-                    mentions.push(contact);
-                    mentionText += `@${participant.id.user} `;
-                    await delay(100);
-                } catch (err) {
-                    console.error(`Gagal memuat kontak member grup: ${participant.id.user}`);
+                const headerBreak = messageText.indexOf("\n");
+                if (headerBreak === -1) {
+                    messageText = `${messageText}\n${mentionLine}`;
+                } else {
+                    messageText = `${messageText.slice(0, headerBreak)}\n${mentionLine}${messageText.slice(headerBreak + 1)}`;
                 }
             }
-
-            await targetChat.sendMessage(`${mentionText}\n\n${messageText}`, { mentions });
-        } else {
-            await targetChat.sendMessage(messageText);
         }
+
+        if (!client || typeof client.sendMessage !== "function") {
+            throw new Error("WhatsApp client is unavailable");
+        }
+        await client.sendMessage(normalizedTargetId, messageText, options);
+        return true;
     } catch (error) {
-        console.error(`🔴 [CRON TASKS] Gagal mengirimkan pesan ke ${targetId}:`, error);
+        console.error(`🔴 [CRON TASKS] Gagal mengirim pesan ke ${targetId}:`, error);
+        return false;
     }
 }
 
@@ -59,7 +49,7 @@ function initCron(client) {
         const tanggalStr = `${sekarangWIB.getFullYear()}-${pad(sekarangWIB.getMonth() + 1)}-${pad(sekarangWIB.getDate())}`;
         const jamMenitStr = `${pad(sekarangWIB.getHours())}:${pad(sekarangWIB.getMinutes())}`;
 
-        const waktuSekarangFullStr = `${tanggalStr} ${jamMenitStr}`; // Hasil: "2026-07-13 21:30"
+        const waktuSekarangFullStr = `${tanggalStr} ${jamMenitStr}`; // Hasil: "2026-09-23 23:35"
 
         // ==========================================
         // JALUR 1: POLLING ANTRIAN PRESISI (MENITAN)
@@ -81,7 +71,7 @@ function initCron(client) {
                         messageTypeBody = "Besok tugas ini sudah harus selesai. Yuk, dicicil atau mulai digarap sekarang!";
                         break;
                     case 'h_minus_1_hour':
-                        headerIcon = "🚨 *🚨 PANIC BUTTON (H-1 JAM)*";
+                        headerIcon = "🚨 *PANIC BUTTON (H-1 JAM)*";
                         messageTypeBody = "Gawat! 1 jam lagi batas waktu tugas ini habis. Buruan amankan atau beresin sekarang!";
                         break;
                     case 'at_deadline':
@@ -100,8 +90,10 @@ function initCron(client) {
                 reminderMsg += `💡 _${messageTypeBody}_\n\n`;
                 reminderMsg += `👉 Ketik \`!task progress ${item.task_id}\` untuk mulai garap atau \`!task done ${item.task_id}\` jika sudah beres!`;
 
-                await sendTaskMessage(client, item.user_id, reminderMsg);
-                await tasksRepo.updateReminderStatus(item.reminder_id, 'sent');
+                const sent = await sendTaskMessage(client, item.user_id, reminderMsg, [item.creator_id]);
+                if (sent) {
+                    await tasksRepo.updateReminderStatus(item.reminder_id, 'sent');
+                }
                 await delay(500);
             }
         } catch (err) {
@@ -111,16 +103,21 @@ function initCron(client) {
         // ==========================================
         // JALUR 2: BROADCAST PROAKTIF RUTIN (3X SEHARI)
         // ==========================================
-        const jamRutin = ["07:00", "13:00", "19:00"];
+        const defaultReminderTimes = ["07:00", "13:00", "19:00"];
 
-        if (jamRutin.includes(jamMenitStr)) {
-            let label = jamMenitStr === "07:00" ? "pagi" : jamMenitStr === "13:00" ? "siang" : "malam";
+        try {
+            const groupedTasks = await tasksRepo.getAllUnfinishedTasksGrouped();
 
-            try {
-                console.log(`⏰ [CRON TASKS] Menjalankan laporan proaktif rutin ${label}...`);
-                const groupedTasks = await tasksRepo.getAllUnfinishedTasksGrouped();
-
-                for (const [userId, tasks] of Object.entries(groupedTasks)) {
+            for (const [userId, tasks] of Object.entries(groupedTasks)) {
+                    const preferences = userId.endsWith("@g.us")
+                        ? null
+                        : accountsRepo.getTaskReminderSettings(userId);
+                    const reminderTimes = preferences
+                        ? preferences.enabled ? preferences.times : []
+                        : defaultReminderTimes;
+                    if (!reminderTimes.includes(jamMenitStr)) continue;
+                    const hour = Number(jamMenitStr.slice(0, 2));
+                    const label = hour < 11 ? "pagi" : hour < 16 ? "siang" : "malam";
                     let overdueText = "";
                     let activeText = "";
                     let totalOverdue = 0;
@@ -146,7 +143,6 @@ function initCron(client) {
 
                     let finalBroadcast = `${openingMsg}\n\n`;
 
-                    // Blok Overdue ditaruh paling atas bubble chat
                     if (totalOverdue > 0) {
                         finalBroadcast += `🚨 *KERJAAN OVERDUE (BELUM KELAR):*\n${overdueText}\n🔥 _Bro/Kak, ini kerjaanmu yang sudah lewat tenggat! Jangan lupa segera diselesaikan biar gak makin menumpuk!_\n\n`;
                     }
@@ -157,14 +153,13 @@ function initCron(client) {
 
                     finalBroadcast += `\n💡 _Ketik \`!task done [id]\` jika tugasnya sudah selesai kamu kerjakan._`;
 
-                    await sendTaskMessage(client, userId, finalBroadcast);
+                    await sendTaskMessage(client, userId, finalBroadcast, tasks.map((task) => task.creator_id));
                     await delay(1000);
-                }
-            } catch (err) {
-                console.error(`🔴 [CRON TASKS] Gagal memproses broadcast proaktif ${label}:`, err);
             }
+        } catch (err) {
+            console.error(`🔴 [CRON TASKS] Gagal memproses broadcast proaktif ${jamMenitStr}:`, err);
         }
-    });
+    }, { timezone: "Asia/Jakarta" });
 }
 
 module.exports = { initCron };

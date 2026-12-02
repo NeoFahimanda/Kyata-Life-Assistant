@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kyata</title>
+    <style>
+      :root {
+        --bg: #f0f3fa;
+        --panel: #ffffff;
+        --panel2: #f5f8fd;
+        --line: #d5deef;
+        --text: #395886;
+        --muted: #638ecb;
+        --accent: #638ecb;
+        --accent-soft: #b1c9ef;
+        --ok: #25734b;
+        --warn: #9a6500;
+        --bad: #b33a48;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 85% 0%, #d5deef 0, transparent 34rem),
+          var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        background: rgb(255 255 255 / 90%);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 4px 18px rgb(57 88 134 / 7%);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      header h1 {
+        font-size: 18px;
+        margin: 0;
+        flex: 1;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      nav {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        padding: 5px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: rgb(255 255 255 / 76%);
+      }
+      nav button {
+        flex: 1;
+      }
+      .preference-control {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .preference-control input[type="checkbox"] {
+        width: auto;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 12px;
+        cursor: pointer;
+        transition:
+          transform 0.18s ease,
+          box-shadow 0.18s ease,
+          background 0.18s ease,
+          border-color 0.18s ease;
+      }
+      button:hover {
+        border-color: var(--accent);
+        transform: translateY(-1px);
+        box-shadow: 0 5px 14px rgb(57 88 134 / 12%);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid rgb(99 142 203 / 32%);
+        outline-offset: 2px;
+      }
+      button.active,
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.danger:hover {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      input,
+      select {
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 10px;
+        width: 100%;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 14px;
+        box-shadow: 0 8px 24px rgb(57 88 134 / 6%);
+        animation: card-in 0.35s ease both;
+      }
+      .card h2 {
+        font-size: 15px;
+        margin: 0 0 10px;
+        color: var(--text);
+        font-weight: 600;
+      }
+      @keyframes card-in {
+        from {
+          opacity: 0;
+          transform: translateY(7px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      nav button {
+        background: transparent;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      nav button.active {
+        background: #e6eefb;
+        border-color: #b1c9ef;
+        color: #395886;
+        box-shadow: 0 3px 10px rgb(57 88 134 / 10%);
+      }
+      .grid {
+        display: grid;
+        gap: 10px;
+      }
+      .grid.two {
+        grid-template-columns: 1fr 1fr;
+      }
+      .grid.form {
+        grid-template-columns: 2fr 1fr 1.2fr 1fr auto;
+        align-items: end;
+      }
+      @media (max-width: 640px) {
+        .grid.form,
+        .grid.two {
+          grid-template-columns: 1fr;
+        }
+      }
+      label {
+        font-size: 12px;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 4px;
+      }
+      .stat {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .stat small {
+        display: block;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 10px 0;
+        border-top: 1px solid var(--line);
+      }
+      .row:hover {
+        background: linear-gradient(90deg, rgb(240 243 250 / 75%), transparent);
+      }
+      .row:first-child {
+        border-top: 0;
+      }
+      .row .main {
+        flex: 1;
+        min-width: 0;
+      }
+      .row .title {
+        font-weight: 600;
+        word-break: break-word;
+      }
+      .row .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .row .actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .row .actions button {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        padding: 1px 8px;
+        border-radius: 99px;
+        border: 1px solid var(--line);
+        margin-left: 6px;
+      }
+      .in_progress {
+        color: var(--warn);
+      }
+      .pending {
+        color: var(--accent);
+      }
+      .appointed {
+        color: var(--muted);
+      }
+      .pos {
+        color: var(--ok);
+      }
+      .neg {
+        color: var(--bad);
+      }
+      .empty {
+        color: var(--muted);
+        text-align: center;
+        padding: 18px 0;
+      }
+      .group-button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        margin-top: 8px;
+        text-align: left;
+        background: var(--panel2);
+      }
+      .group-icon {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 auto;
+        border-radius: 12px;
+        background: #e6eefb;
+        font-size: 18px;
+      }
+      .group-name {
+        flex: 1;
+        font-weight: 650;
+      }
+      .group-count {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .sync-status {
+        color: var(--muted);
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .hidden {
+        display: none;
+      }
+      .auth-card {
+        max-width: 420px;
+        margin: 8vh auto;
+      }
+      .auth-card form {
+        display: grid;
+        gap: 12px;
+      }
+      #accountLabel {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--panel2);
+        border: 1px solid var(--line);
+        padding: 8px 14px;
+        border-radius: 12px;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      #toast.show {
+        opacity: 1;
+      }
+      @media (max-width: 640px) {
+        header {
+          gap: 8px;
+          padding: 12px;
+        }
+        #accountLabel {
+          max-width: 34vw;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        #btnRefresh {
+          padding: 7px 9px;
+        }
+        .sync-status {
+          display: none;
+        }
+        main {
+          padding: 12px;
+        }
+        .card {
+          padding: 14px;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+        .row .actions {
+          width: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>🤖 Kyata</h1>
+      <span id="syncStatus" class="sync-status hidden" aria-live="polite"></span>
+      <span id="accountLabel" class="hidden"></span>
+      <button id="btnRefresh" class="hidden" type="button" aria-label="Refresh data" title="Refresh data">↻</button>
+      <button id="btnLogout" class="hidden">Log out</button>
+    </header>
+
+    <main>
+      <section id="login" class="card auth-card">
+        <h2>Sign in with WhatsApp</h2>
+        <form id="requestCodeForm">
+          <div>
+            <label for="loginPhone">WhatsApp number</label>
+            <input
+              id="loginPhone"
+              inputmode="tel"
+              autocomplete="tel"
+              placeholder="6281234567890"
+              required
+            />
+          </div>
+          <button class="primary" type="submit">Send login code</button>
+        </form>
+        <form id="verifyCodeForm" class="hidden">
+          <div>
+            <label for="loginCode">6-digit code</label>
+            <input
+              id="loginCode"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              required
+            />
+          </div>
+          <button class="primary" type="submit">Verify and sign in</button>
+        </form>
+      </section>
+
+      <div id="appContent" class="hidden">
+        <nav>
+          <button data-tab="tasks" class="active">📋 Tasks</button>
+          <button data-tab="finance">💰 Finance</button>
+          <button data-tab="profile">👤 Profile</button>
+        </nav>
+
+        <!-- TASKS -->
+        <section id="tab-tasks">
+          <div class="card">
+            <h2>Add task</h2>
+            <form id="taskForm" class="grid form">
+              <div><label>Title</label><input id="tTitle" required /></div>
+              <div>
+                <label>Category</label>
+                <select id="tCategory">
+                  <option>Personal</option>
+                  <option>EEPIS</option>
+                  <option>Organisasi</option>
+                  <option>IOU</option>
+                  <option>Bisnis</option>
+                </select>
+              </div>
+              <div>
+                <label>Deadline (optional)</label
+                ><input id="tDeadline" type="datetime-local" />
+              </div>
+              <div>
+                <label>Status</label>
+                <select id="tStatus">
+                  <option value="pending">pending</option>
+                  <option value="in_progress">in_progress</option>
+                  <option value="appointed">appointed</option>
+                </select>
+              </div>
+              <button class="primary" type="submit">Add</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Active tasks</h2>
+            <div id="taskList"></div>
+          </div>
+          <div class="card">
+            <h2>Group tasks</h2>
+            <div class="meta">Tugas aktif dari grup WhatsApp yang juga diikuti akunmu.</div>
+            <div id="taskGroupList"><div class="empty">Loading groups…</div></div>
+            <div id="groupTaskDetail" class="hidden"></div>
+          </div>
+        </section>
+
+        <!-- FINANCE -->
+        <section id="tab-finance" class="hidden">
+          <div class="card">
+            <h2 id="monthTitle">Summary</h2>
+            <div class="grid two">
+              <div class="stat pos" id="sIn">
+                -<small>Income this month</small>
+              </div>
+              <div class="stat neg" id="sOut">
+                -<small>Expenses this month</small>
+              </div>
+              <div class="stat" id="sDebt">-<small>Debt (hutang)</small></div>
+              <div class="stat" id="sRecv">
+                -<small>Receivable (piutang)</small>
+              </div>
+            </div>
+            <hr
+              style="
+                border: 0;
+                border-top: 1px solid var(--line);
+                margin: 14px 0;
+              "
+            />
+            <div class="stat" id="sTotal">
+              -<small>Current physical balance</small>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Add transaction</h2>
+            <form id="finForm" class="grid form">
+              <div>
+                <label>Type</label>
+                <select id="fType">
+                  <option value="Pengeluaran">Pengeluaran (expense)</option>
+                  <option value="Pemasukan">Pemasukan (income)</option>
+                  <option value="Hutang">Hutang</option>
+                  <option value="Piutang">Piutang</option>
+                  <option value="Bayar Hutang">Bayar Hutang</option>
+                  <option value="Tagih Piutang">Tagih Piutang</option>
+                </select>
+              </div>
+              <div>
+                <label>Amount (Rp)</label
+                ><input id="fAmount" type="number" min="1" required />
+              </div>
+              <div style="grid-column: span 2">
+                <label>Note</label><input id="fNote" required />
+              </div>
+              <button class="primary" type="submit">Add</button>
+            </form>
+          </div>
+          <div class="card">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+              "
+            >
+              <h2 style="margin: 0">This month's transactions</h2>
+              <button class="danger" id="btnUndo">↩ Undo last</button>
+            </div>
+            <div id="finList"></div>
+          </div>
+        </section>
+
+        <section id="tab-profile" class="hidden">
+          <form id="profileForm">
+            <div class="card">
+              <h2>Account</h2>
+              <div class="grid two">
+                <div>
+                  <label for="profileName">Name</label>
+                  <input id="profileName" maxlength="40" required />
+                </div>
+                <div>
+                  <label>Verified WhatsApp number</label>
+                  <input id="profilePhone" disabled />
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Task reminder</h2>
+              <label class="preference-control">
+                <input id="taskReminderEnabled" type="checkbox" />
+                Send me proactive task reminders
+              </label>
+              <div style="margin-top: 12px">
+                <label for="taskReminderCount">Reminders per day</label>
+                <select id="taskReminderCount" style="max-width: 320px">
+                  <option value="1">1 time</option>
+                  <option value="2">2 times</option>
+                  <option value="3">3 times</option>
+                  <option value="4">4 times</option>
+                  <option value="5">5 times</option>
+                </select>
+              </div>
+              <div id="taskReminderTimes" class="grid two" style="margin-top: 12px"></div>
+              <div class="meta">Times use WIB (Asia/Jakarta). Personal reminders follow this schedule; group reminders keep the default three daily times.</div>
+            </div>
+            <div class="card">
+              <h2>Finance reminder</h2>
+              <label class="preference-control">
+                <input id="financeReminderEnabled" type="checkbox" />
+                Send me a finance reminder
+              </label>
+              <div class="grid two" style="margin-top: 12px">
+                <div>
+                  <label for="financeReminderType">Frequency</label>
+                  <select id="financeReminderType">
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </div>
+                <div id="financeReminderDayField">
+                  <label for="financeReminderDay">Weekday</label>
+                  <select id="financeReminderDay">
+                    <option value="0">Sunday</option>
+                    <option value="1">Monday</option>
+                    <option value="2">Tuesday</option>
+                    <option value="3">Wednesday</option>
+                    <option value="4">Thursday</option>
+                    <option value="5">Friday</option>
+                    <option value="6">Saturday</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="financeReminderTime">Time</label>
+                  <input id="financeReminderTime" type="time" required />
+                </div>
+              </div>
+            </div>
+            <button class="primary" type="submit">Save profile</button>
+          </form>
+        </section>
+      </div>
+    </main>
+    <div id="toast"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+
+      // ---- settings (localStorage, wrapped in try/catch) ----
+      const store = {
+        get(k) {
+          try {
+            return localStorage.getItem(k) || "";
+          } catch {
+            return "";
+          }
+        },
+        set(k, v) {
+          try {
+            localStorage.setItem(k, v);
+          } catch {}
+        },
+      };
+      const cfg = {
+        get phone() {
+          return store.get("kyata_phone").trim();
+        },
+      };
+
+      function toast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      async function api(method, url, body) {
+        const res = await fetch(url, {
+          method,
+          headers: body ? { "Content-Type": "application/json" } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || json.success === false)
+          throw new Error(json.message || res.statusText);
+        return json;
+      }
+
+      // ---- tabs ----
+      document.querySelectorAll("nav button").forEach((b) =>
+        b.addEventListener("click", () => {
+          document
+            .querySelectorAll("nav button")
+            .forEach((x) => x.classList.toggle("active", x === b));
+          $("tab-tasks").classList.toggle("hidden", b.dataset.tab !== "tasks");
+          $("tab-finance").classList.toggle(
+            "hidden",
+            b.dataset.tab !== "finance",
+          );
+          $("tab-profile").classList.toggle(
+            "hidden",
+            b.dataset.tab !== "profile",
+          );
+        }),
+      );
+
+      function showAuthenticatedApp(phone) {
+        store.set("kyata_phone", phone);
+        $("login").classList.add("hidden");
+        $("appContent").classList.remove("hidden");
+        $("accountLabel").textContent = phone;
+        $("accountLabel").classList.remove("hidden");
+        $("syncStatus").classList.remove("hidden");
+        $("btnRefresh").classList.remove("hidden");
+        $("btnLogout").classList.remove("hidden");
+        refreshAll();
+      }
+
+      $("requestCodeForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = event.submitter;
+        button.disabled = true;
+        try {
+          await api("POST", "/api/auth/request-code", {
+            phone: $("loginPhone").value,
+          });
+          $("verifyCodeForm").classList.remove("hidden");
+          $("loginCode").focus();
+          toast("Code sent to WhatsApp");
+        } catch (error) {
+          toast(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      $("verifyCodeForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const { phone } = await api("POST", "/api/auth/verify-code", {
+            phone: $("loginPhone").value,
+            code: $("loginCode").value,
+          });
+          showAuthenticatedApp(phone);
+        } catch (error) {
+          toast(error.message);
+        }
+      });
+
+      $("btnLogout").onclick = async () => {
+        try {
+          await api("POST", "/api/auth/logout");
+        } catch {}
+        store.set("kyata_phone", "");
+        $("appContent").classList.add("hidden");
+        $("accountLabel").classList.add("hidden");
+        $("syncStatus").classList.add("hidden");
+        $("btnRefresh").classList.add("hidden");
+        $("btnLogout").classList.add("hidden");
+        $("login").classList.remove("hidden");
+      };
+
+      $("financeReminderType").addEventListener("change", () => {
+        $("financeReminderDayField").classList.toggle(
+          "hidden",
+          $("financeReminderType").value !== "weekly",
+        );
+      });
+
+      async function loadProfile() {
+        const { data } = await api("GET", "/api/profile");
+        $("profileName").value = data.name || "";
+        $("profilePhone").value = data.phone;
+        $("taskReminderEnabled").checked = Boolean(data.taskReminderEnabled);
+        const reminderTimes = data.taskReminderTimes?.length
+          ? data.taskReminderTimes
+          : [data.taskReminderTime || "07:00"];
+        $("taskReminderCount").value = String(reminderTimes.length);
+        renderTaskReminderTimes(reminderTimes.length, reminderTimes);
+        $("financeReminderEnabled").checked = Boolean(
+          data.financeReminderEnabled,
+        );
+        $("financeReminderType").value = data.financeReminderType;
+        $("financeReminderDay").value = String(data.financeReminderDay);
+        $("financeReminderTime").value = data.financeReminderTime;
+        $("financeReminderType").dispatchEvent(new Event("change"));
+        $("accountLabel").textContent = data.name
+          ? `${data.name} · ${data.phone}`
+          : data.phone;
+      }
+
+      function renderTaskReminderTimes(count, values = []) {
+        $("taskReminderTimes").innerHTML = Array.from(
+          { length: count },
+          (_, index) => `
+            <div>
+              <label for="taskReminderTime${index}">Reminder ${index + 1} time</label>
+              <input id="taskReminderTime${index}" type="time" value="${esc(values[index] || "")}" required />
+            </div>`,
+        ).join("");
+      }
+
+      $("taskReminderCount").addEventListener("change", () => {
+        const currentTimes = Array.from(
+          $("taskReminderTimes").querySelectorAll('input[type="time"]'),
+          (input) => input.value,
+        );
+        renderTaskReminderTimes(Number($("taskReminderCount").value), currentTimes);
+      });
+
+      $("profileForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const taskReminderTimes = Array.from(
+            $("taskReminderTimes").querySelectorAll('input[type="time"]'),
+            (input) => input.value,
+          );
+          await api("PUT", "/api/profile", {
+            name: $("profileName").value,
+            taskReminderEnabled: $("taskReminderEnabled").checked,
+            taskReminderTimes,
+            financeReminder: {
+              enabled: $("financeReminderEnabled").checked,
+              type: $("financeReminderType").value,
+              day: Number($("financeReminderDay").value),
+              time: $("financeReminderTime").value,
+            },
+          });
+          await loadProfile();
+          toast("Profile saved");
+        } catch (error) {
+          toast(error.message);
+        }
+      });
+
+      api("GET", "/api/auth/me")
+        .then(({ authenticated, phone }) => {
+          if (authenticated) showAuthenticatedApp(phone);
+        })
+        .catch(() => {});
+
+      // ---- tasks ----
+      async function loadTasks() {
+        const box = $("taskList");
+        if (!cfg.phone) {
+          box.innerHTML =
+            '<div class="empty">Sign in to view your tasks.</div>';
+          return;
+        }
+        try {
+          const { data } = await api("GET", "/api/tasks");
+          if (!data.length) {
+            box.innerHTML = '<div class="empty">🎉 No active tasks.</div>';
+            return;
+          }
+          box.innerHTML = data
+            .map(
+              (t) => `
+      <div class="row">
+        <div class="main">
+          <div class="title">${esc(t.title)}<span class="badge ${esc(t.status)}">${esc(t.status)}</span></div>
+          <div class="meta">#${t.id} · ${esc(t.category)} · ${t.deadline ? "⏳ " + esc(t.deadline) : "no deadline"}</div>
+        </div>
+        <div class="actions">
+          ${t.status !== "in_progress" ? `<button data-act="progress" data-id="${t.id}">⚡ Start</button>` : ""}
+          <button data-act="done" data-id="${t.id}">✅ Done</button>
+          <button class="danger" data-act="delete" data-id="${t.id}">🗑</button>
+        </div>
+      </div>`,
+            )
+            .join("");
+        } catch (e) {
+          box.innerHTML = `<div class="empty">Error: ${esc(e.message)}</div>`;
+        }
+      }
+
+      async function loadTaskGroups() {
+        const list = $("taskGroupList");
+        try {
+          const { data } = await api("GET", "/api/tasks/groups");
+          list.innerHTML = data.length
+            ? data
+                .map(
+                  (group) => `
+        <button class="group-button" type="button" data-group-id="${esc(group.id)}" data-group-name="${esc(group.name)}">
+          <span class="group-icon" aria-hidden="true">👥</span>
+          <span class="group-name">${esc(group.name)}</span>
+          <span class="group-count">${group.taskCount} task${group.taskCount === 1 ? "" : "s"} · View →</span>
+        </button>`,
+                )
+                .join("")
+            : '<div class="empty">No active tasks in your WhatsApp groups.</div>';
+        } catch (error) {
+          list.innerHTML = `<div class="empty">Error: ${esc(error.message)}</div>`;
+        }
+      }
+
+      function renderGroupTasks(detail, groupName, data) {
+        detail.innerHTML = `
+          <button type="button" data-group-back>← All groups</button>
+          <h2 style="margin-top: 14px">${esc(groupName)}</h2>
+          <div class="meta">Read-only · Changes made in WhatsApp appear automatically.</div>
+          ${
+            data.length
+              ? data
+                  .map(
+                    (task) => `
+            <div class="row">
+              <div class="main">
+                <div class="title">${esc(task.title)}<span class="badge ${esc(task.status)}">${esc(task.status)}</span></div>
+                <div class="meta">#${task.id} · ${esc(task.category)} · ${task.deadline ? "⏳ " + esc(task.deadline) : "no deadline"}${task.creator_name ? " · " + esc(task.creator_name) : ""}</div>
+              </div>
+            </div>`,
+                  )
+                  .join("")
+              : '<div class="empty">No active tasks in this group.</div>'
+          }`;
+      }
+
+      $("taskGroupList").addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-group-id]");
+        if (!button) return;
+        const list = $("taskGroupList");
+        const detail = $("groupTaskDetail");
+        list.classList.add("hidden");
+        detail.classList.remove("hidden");
+        detail.dataset.groupId = button.dataset.groupId;
+        detail.dataset.groupName = button.dataset.groupName;
+        detail.innerHTML = '<div class="empty">Loading group tasks…</div>';
+        try {
+          const { data } = await api(
+            "GET",
+            "/api/tasks/groups/" + encodeURIComponent(button.dataset.groupId),
+          );
+          renderGroupTasks(detail, button.dataset.groupName, data);
+        } catch (error) {
+          detail.innerHTML = `
+            <button type="button" data-group-back>← All groups</button>
+            <div class="empty">Error: ${esc(error.message)}</div>`;
+        }
+      });
+
+      $("groupTaskDetail").addEventListener("click", (event) => {
+        if (!event.target.closest("[data-group-back]")) return;
+        $("groupTaskDetail").classList.add("hidden");
+        $("taskGroupList").classList.remove("hidden");
+      });
+
+      $("taskList").addEventListener("click", async (e) => {
+        const b = e.target.closest("button[data-act]");
+        if (!b) return;
+        const { act, id } = b.dataset;
+        try {
+          if (act === "delete") {
+            if (!confirm("Delete task #" + id + " permanently?")) return;
+            await api("DELETE", "/api/tasks/" + id);
+          } else {
+            await api("PATCH", "/api/tasks/" + id, {
+              status: act === "done" ? "done" : "in_progress",
+            });
+          }
+          await Promise.all([loadTasks(), loadTaskGroups()]);
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+
+      $("taskForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!cfg.phone) return toast("Sign in first");
+        try {
+          await api("POST", "/api/tasks", {
+            title: $("tTitle").value,
+            category: $("tCategory").value,
+            deadline: $("tDeadline").value || null,
+            status: $("tStatus").value,
+          });
+          $("taskForm").reset();
+          toast("Task added");
+          await loadTasks();
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+
+      // ---- finance ----
+      const ICON = {
+        Pemasukan: "➕",
+        Pengeluaran: "➖",
+        Hutang: "💸",
+        Piutang: "💼",
+        "Bayar Hutang": "✅",
+        "Tagih Piutang": "💰",
+      };
+
+      async function loadFinance() {
+        try {
+          const [{ data: s }, { data: rows }] = await Promise.all([
+            api("GET", "/api/finance/summary"),
+            api("GET", "/api/finance/transactions"),
+          ]);
+          $("monthTitle").textContent = "Summary · " + s.namaBulan;
+          $("sIn").firstChild.textContent = rp(s.pemasukan);
+          $("sOut").firstChild.textContent = rp(s.pengeluaran);
+          $("sDebt").firstChild.textContent = rp(s.hutang);
+          $("sRecv").firstChild.textContent = rp(s.piutang);
+          $("sTotal").firstChild.textContent = rp(s.total);
+          $("finList").innerHTML = rows.length
+            ? rows
+                .slice()
+                .reverse()
+                .map(
+                  (r) => `
+      <div class="row">
+        <div class="main">
+          <div class="title">${ICON[r.jenis] || ""} ${esc(r.keterangan)}</div>
+          <div class="meta">${esc(r.tgl)} · ${esc(r.jenis)}</div>
+        </div>
+        <div class="title">${rp(r.nominal)}</div>
+      </div>`,
+                )
+                .join("")
+            : '<div class="empty">No transactions this month.</div>';
+          $("syncStatus").textContent =
+            "Synced " +
+            new Intl.DateTimeFormat("id-ID", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }).format(new Date());
+        } catch (e) {
+          $("syncStatus").textContent = "Sync failed";
+          $("finList").innerHTML =
+            `<div class="empty">Error: ${esc(e.message)}</div>`;
+        }
+      }
+
+      $("finForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!cfg.phone) return toast("Sign in first");
+        try {
+          await api("POST", "/api/finance/transactions", {
+            jenis: $("fType").value,
+            nominal: $("fAmount").value,
+            keterangan: $("fNote").value,
+          });
+          $("finForm").reset();
+          toast("Saved");
+          await loadFinance();
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+
+      $("btnUndo").onclick = async () => {
+        if (!confirm("Delete your last transaction?")) return;
+        try {
+          await api("DELETE", "/api/finance/transactions/last");
+          toast("Undone");
+          await loadFinance();
+        } catch (err) {
+          toast(err.message);
+        }
+      };
+
+      let refreshInProgress = false;
+      async function refreshSharedData() {
+        if (refreshInProgress) return;
+        refreshInProgress = true;
+        try {
+          await Promise.all([loadTasks(), loadTaskGroups(), loadFinance()]);
+          const detail = $("groupTaskDetail");
+          if (!detail.classList.contains("hidden") && detail.dataset.groupId) {
+            try {
+              const { data } = await api(
+                "GET",
+                "/api/tasks/groups/" + encodeURIComponent(detail.dataset.groupId),
+              );
+              renderGroupTasks(detail, detail.dataset.groupName, data);
+            } catch (error) {
+              detail.innerHTML = `
+                <button type="button" data-group-back>← All groups</button>
+                <div class="empty">Error: ${esc(error.message)}</div>`;
+            }
+          }
+        } finally {
+          refreshInProgress = false;
+        }
+      }
+
+      async function refreshAll() {
+        await refreshSharedData();
+        await loadProfile().catch((error) => toast(error.message));
+      }
+
+      $("btnRefresh").addEventListener("click", () => {
+        refreshAll();
+        toast("Refreshing data…");
+      });
+
+      setInterval(() => {
+        if (cfg.phone && !document.hidden) {
+          refreshSharedData();
+        }
+      }, 15000);
+
+      document.addEventListener("visibilitychange", () => {
+        if (cfg.phone && !document.hidden) {
+          refreshSharedData();
+        }
+      });
+    </script>
+  </body>
+</html>

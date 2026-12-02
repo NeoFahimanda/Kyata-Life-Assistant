@@ -1,7 +1,9 @@
 const Database = require("better-sqlite3");
+const fs = require("fs");
 const path = require("path");
 
 const dbPath = path.join(__dirname, "../../database/kyata.db");
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 const db = new Database(dbPath);
 
 // 1. Membuat tabel keuangan
@@ -32,6 +34,49 @@ db.prepare(
   )
   `
 ).run();
+
+const taskColumns = db.prepare("PRAGMA table_info(tasks)").all().map((column) => column.name);
+if (!taskColumns.includes("creator_id")) {
+  db.prepare("ALTER TABLE tasks ADD COLUMN creator_id TEXT").run();
+}
+if (!taskColumns.includes("creator_name")) {
+  db.prepare("ALTER TABLE tasks ADD COLUMN creator_name TEXT").run();
+}
+
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS task_user_aliases (
+    alias TEXT PRIMARY KEY,
+    phone TEXT NOT NULL
+  )
+`).run();
+
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS accounts (
+    phone TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL DEFAULT '',
+    task_user_id TEXT NOT NULL UNIQUE,
+    task_reminder_enabled INTEGER NOT NULL DEFAULT 1,
+    task_reminder_time TEXT NOT NULL DEFAULT '07:00',
+    task_reminder_times TEXT NOT NULL DEFAULT '["07:00","13:00","19:00"]',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )
+`).run();
+
+const accountColumns = db.prepare("PRAGMA table_info(accounts)").all().map((column) => column.name);
+if (!accountColumns.includes("task_reminder_times")) {
+  db.prepare("ALTER TABLE accounts ADD COLUMN task_reminder_times TEXT NOT NULL DEFAULT '[]'").run();
+  const accounts = db.prepare("SELECT phone, task_reminder_time FROM accounts").all();
+  const updateReminderTimes = db.prepare(
+    "UPDATE accounts SET task_reminder_times = ? WHERE phone = ?",
+  );
+  const migrateReminderTimes = db.transaction(() => {
+    for (const account of accounts) {
+      updateReminderTimes.run(JSON.stringify([account.task_reminder_time || "07:00"]), account.phone);
+    }
+  });
+  migrateReminderTimes();
+}
 
 // 3. Membuat tabel konfigurasi bot alarm finance
 db.prepare(

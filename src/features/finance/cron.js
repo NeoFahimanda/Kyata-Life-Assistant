@@ -4,28 +4,12 @@ const repo = require("./repository");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function sendReminderMessage(client, chat, typeText) {
-  const targetChat = await client.getChatById(chat.chat_id);
+  const msg = `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo! Jangan lupa luangkan waktu sejenak untuk merapikan dan mencatat pengeluaran finansialmu ${typeText.toLowerCase()} ini ya. Semangat! 💪✨`;
 
-  if (targetChat.isGroup) {
-    let text = `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo teman-teman, jangan lupa catat pemasukan dan pengeluaran kalian ${typeText.toLowerCase()} ini lewat Kyata ya! ✨\n\n`;
-    let mentions = [];
-
-    for (let participant of targetChat.participants) {
-      try {
-        const contact = await client.getContactById(participant.id._serialized);
-        mentions.push(contact);
-        text += `@${participant.id.user} `;
-        await delay(200);
-      } catch (err) {
-        console.error(`Gagal mengambil kontak member: ${participant.id.user}`);
-      }
-    }
-    await targetChat.sendMessage(text, { mentions });
-  } else {
-    await targetChat.sendMessage(
-      `📢 *WAKTU NYA TRACKING DUIT ${typeText}!* 📊\n\nHalo! Jangan lupa luangkan waktu sejenak untuk merapikan dan mencatat pengeluaran finansialmu ${typeText.toLowerCase()} ini ya. Semangat! 💪✨`,
-    );
+  if (!client || typeof client.sendMessage !== "function") {
+    throw new Error("WhatsApp client is unavailable");
   }
+  await client.sendMessage(chat.chat_id, msg);
 }
 
 function initCron(client) {
@@ -83,7 +67,7 @@ function initCron(client) {
     } catch (error) {
       console.error("Error pada cron mingguan:", error);
     }
-  });
+  }, { timezone: "Asia/Jakarta" });
 }
 
 module.exports = { initCron };
