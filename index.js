@@ -10,6 +10,12 @@ const { handleFinance } = require("./src/features/finance/handler");
 const { handleTasks } = require("./src/features/tasks/handler");
 const { handleGeneral } = require("./src/services/handler-general");
 const { interpretMessage } = require("./src/services/ai-handler");
+const {
+  getFastPathCommand,
+  isGroupAiTriggered,
+  normalizeJid,
+  stripBotMentions,
+} = require("./src/services/whatsapp-routing");
 
 require("./src/services/database");
 
@@ -25,10 +31,6 @@ function toJid(value) {
   if (id.endsWith("@c.us")) return id.replace(/@c\.us$/, "@s.whatsapp.net");
   if (/^\d+$/.test(id)) return `${id}@s.whatsapp.net`;
   return id;
-}
-
-function normalizeJid(value) {
-  return toJid(value).replace(/:\d+@/, "@");
 }
 
 function phoneFromJid(value) {
@@ -131,21 +133,6 @@ function contextInfo(message) {
   );
 }
 
-function isAddressedToBot(message) {
-  if (!socket?.user?.id) return false;
-  const botJid = normalizeJid(socket.user.id);
-  const info = contextInfo(message);
-  const addressedJids = [
-    ...(info.mentionedJid || []),
-    info.participant,
-  ].filter(Boolean);
-
-  if (addressedJids.some((jid) => normalizeJid(jid) === botJid)) return true;
-
-  const botNumber = phoneFromJid(botJid);
-  return Boolean(botNumber && (extractText(message).match(new RegExp(`@${botNumber}(?!\\d)`))));
-}
-
 async function dispatchCommand(msg) {
   await handleGeneral(msg);
   await handleFinance(msg);
@@ -159,6 +146,9 @@ async function handleIncomingMessage(message, client) {
 
   const body = extractText(message.message);
   if (!body) return;
+  const isGroup = chatId.endsWith("@g.us");
+  const info = contextInfo(message.message);
+  const command = getFastPathCommand(body, info, socket?.user);
 
   const authorId = key.participant || key.remoteJid;
   const alternateId = key.participantAlt || key.remoteJidAlt || "";
@@ -169,20 +159,20 @@ async function handleIncomingMessage(message, client) {
     author: key.participant || null,
     getContact: async () => contact,
     reply: (text) =>
-      client.sendMessage(chatId, text).catch((error) => {
+      client.sendMessage(chatId, text, isGroup ? { quoted: message } : {}).catch((error) => {
         console.error("[WHATSAPP] Failed to send reply:", error.message || error);
       }),
   };
 
-  if (/^[!@]/.test(body)) {
-    await dispatchCommand(msg);
+  if (command) {
+    await dispatchCommand({ ...msg, body: command });
     return;
   }
 
-  const isGroup = chatId.endsWith("@g.us");
-  if (isGroup && !isAddressedToBot(message.message)) return;
+  if (isGroup && !isGroupAiTriggered(body, info, socket?.user)) return;
 
-  const addressedText = isGroup ? body.replace(/@\d+/g, " ").trim() : body;
+  const addressedText = isGroup ? stripBotMentions(body, info, socket?.user) : body;
+  if (!addressedText) return;
   const result = await interpretMessage(addressedText);
   if (result.command) {
     await dispatchCommand({ ...msg, body: result.command });

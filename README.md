@@ -24,3 +24,5 @@ Web app:
 WhatsApp runs directly through Baileys (no Chromium or Puppeteer). Start Kyata with `node index.js` and scan the terminal QR code on first launch. To manage WhatsApp, cron jobs, and the web API in one process, use `pm2 start index.js --name kyata-bot`. The session is stored in `auth_info_baileys/`; set `BAILEYS_AUTH_DIR` to use another location and keep that directory private.
 
 AI interpretation is optional. Set `GEMINI_API_KEY` (optionally `GEMINI_MODEL`) or `OPENROUTER_API_KEY` (optionally `OPENROUTER_MODEL`) in `.env` to enable it. Gemini defaults to `gemini-2.5-flash` with thinking disabled. If both providers are configured, OpenRouter is used when Gemini fails. AI unavailability does not affect `!` or `@` commands, which continue to run directly against `database/kyata.db`.
+
+In WhatsApp groups, `!`/`@` commands remain available, while natural-language AI replies only to a bot mention, a reply to the bot, or a message containing “Kyata”. Group replies quote the triggering message; unrelated group messages are ignored.
